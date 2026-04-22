@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>El Camino de Santiago · Sarria → Santiago · April 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+<style>
+  :root {
+    --ink: #1a1814;
+    --paper: #f4ede0;
+    --paper-dark: #ebe1ce;
+    --ochre: #b8763c;
+    --ochre-dark: #8a5728;
+    --moss: #5a6840;
+    --wine: #7a2f26;
+    --shell: #f9f2dd;
+    --line: #c9b890;
+    --stamp: #8a3a2a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Libre Caslon Text', Georgia, serif;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* Paper texture backdrop */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(184, 118, 60, 0.04) 0%, transparent 50%),
+      radial-gradient(circle at 80% 70%, rgba(90, 104, 64, 0.04) 0%, transparent 50%),
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' /%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.09 0 0 0 0 0.07 0 0 0 0.04 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    z-index: 1;
+    opacity: 0.8;
+  }
+
+  .page { position: relative; z-index: 2; }
+
+  /* ============ HERO ============ */
+  .hero {
+    min-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 3rem 2rem 4rem;
+    position: relative;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .hero-stamp {
+    position: absolute;
+    top: 2rem;
+    right: 2rem;
+    width: 110px;
+    height: 110px;
+    border: 2px solid var(--stamp);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    color: var(--stamp);
+    transform: rotate(-8deg);
+    opacity: 0.75;
+    font-family: 'JetBrains Mono', monospace;
+    text-align: center;
+    padding: 0.5rem;
+  }
+  .hero-stamp::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border: 1px dashed var(--stamp);
+    border-radius: 50%;
+  }
+  .hero-stamp-year { font-size: 0.65rem; letter-spacing: 0.15em; }
+  .hero-stamp-text { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; margin: 0.2rem 0; }
+  .hero-stamp-km { font-size: 1.4rem; font-weight: 700; font-family: 'Cormorant Garamond', serif; }
+
+  .hero-kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--ochre-dark);
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .hero-kicker::before, .hero-kicker::after {
+    content: "";
+    height: 1px;
+    background: var(--ochre);
+    flex: 1;
+    max-width: 80px;
+  }
+
+  .hero h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 500;
+    font-size: clamp(3rem, 10vw, 9rem);
+    line-height: 0.92;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.5rem;
+    max-width: 14ch;
+  }
+  .hero h1 em {
+    font-style: italic;
+    color: var(--ochre-dark);
+    font-weight: 400;
+  }
+
+  .hero-sub {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: clamp(1.2rem, 2.2vw, 1.6rem);
+    color: #5a5347;
+    max-width: 56ch;
+    margin-bottom: 3rem;
+    line-height: 1.5;
+  }
+
+  .hero-meta {
+    display: flex;
+    gap: 3rem;
+    flex-wrap: wrap;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 1.2rem 0;
+    max-width: 900px;
+  }
+  .hero-meta-item { display: flex; flex-direction: column; gap: 0.3rem; }
+  .hero-meta-item strong {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 600;
+    font-size: 1.8rem;
+    color: var(--wine);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* Decorative pilgrim line */
+  .pilgrim-line {
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-around;
+    padding: 0 2rem;
+    pointer-events: none;
+  }
+  .pilgrim-line span {
+    font-size: 1.2rem;
+    color: var(--ochre);
+    opacity: 0.4;
+  }
+
+  /* ============ MAP SECTION ============ */
+  .map-section {
+    padding: 4rem 2rem;
+    background: var(--paper-dark);
+    position: relative;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--ochre-dark);
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 500;
+    font-size: clamp(2.2rem, 5vw, 4rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    margin-bottom: 2rem;
+    max-width: 18ch;
+  }
+  .section-title em {
+    font-style: italic;
+    color: var(--ochre-dark);
+    font-weight: 400;
+  }
+
+  .map-container-wrapper {
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  #map {
+    height: 65vh;
+    min-height: 520px;
+    border: 1px solid var(--ink);
+    box-shadow: 8px 8px 0 var(--ochre);
+    border-radius: 2px;
+  }
+
+  .map-legend {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-top: 1.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #6b604c;
+  }
+  .legend-item { display: flex; align-items: center; gap: 0.5rem; }
+  .legend-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid var(--ink);
+  }
+
+  /* Leaflet marker styling */
+  .camino-marker {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    width: 32px !important;
+    height: 32px !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 0.7rem;
+    color: var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .camino-marker:hover { transform: scale(1.15); }
+  .camino-marker.start { background: var(--moss); color: var(--paper); }
+  .camino-marker.end { background: var(--wine); color: var(--paper); }
+  .camino-marker.milestone { background: var(--ochre); color: var(--paper); }
+
+  .camino-hotel {
+    background: var(--wine);
+    color: var(--paper);
+    border: 2px solid var(--ink);
+    padding: 0.3rem 0.7rem;
+    border-radius: 2px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .leaflet-popup-content-wrapper {
+    background: var(--paper) !important;
+    border: 1px solid var(--ink) !important;
+    border-radius: 2px !important;
+    box-shadow: 4px 4px 0 var(--ink) !important;
+  }
+  .leaflet-popup-content {
+    font-family: 'Libre Caslon Text', Georgia, serif !important;
+    margin: 1rem 1.2rem !important;
+    min-width: 220px;
+  }
+  .leaflet-popup-tip {
+    background: var(--paper) !important;
+    border: 1px solid var(--ink) !important;
+  }
+  .popup-kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ochre-dark);
+    margin-bottom: 0.3rem;
+  }
+  .popup-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.1;
+    margin-bottom: 0.5rem;
+    color: var(--ink);
+  }
+  .popup-body {
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: #3a342a;
+  }
+
+  /* ============ DAY CONTROL ============ */
+  .day-controls {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin: 2rem 0 1.5rem;
+    max-width: 1400px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .day-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    background: transparent;
+    border: 1px solid var(--ink);
+    padding: 0.7rem 1.2rem;
+    cursor: pointer;
+    color: var(--ink);
+    transition: all 0.2s;
+    flex: 1;
+    min-width: 130px;
+    position: relative;
+  }
+  .day-btn:hover { background: var(--paper); transform: translate(-2px, -2px); box-shadow: 2px 2px 0 var(--ink); }
+  .day-btn.active {
+    background: var(--ink);
+    color: var(--paper);
+    transform: translate(-2px, -2px);
+    box-shadow: 2px 2px 0 var(--ochre);
+  }
+  .day-btn .day-label { font-weight: 700; display: block; font-size: 0.8rem; margin-bottom: 0.2rem; }
+  .day-btn .day-route { font-size: 0.6rem; opacity: 0.7; letter-spacing: 0.1em; }
+
+  /* ============ DAY DETAILS ============ */
+  .days-section {
+    padding: 5rem 2rem;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .day-card {
+    display: none;
+    grid-template-columns: 1fr;
+    gap: 3rem;
+    animation: fadeIn 0.5s ease;
+  }
+  .day-card.active { display: grid; }
+
+  @media (min-width: 900px) {
+    .day-card { grid-template-columns: 1fr 1fr; }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .day-header {
+    grid-column: 1 / -1;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 2rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: baseline;
+    gap: 2rem;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .day-header-left { flex: 1; min-width: 300px; }
+  .day-date {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--ochre-dark);
+    margin-bottom: 0.5rem;
+  }
+  .day-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 500;
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .day-title em { font-style: italic; color: var(--ochre-dark); font-weight: 400; }
+  .day-stats {
+    display: flex;
+    gap: 1.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink);
+    flex-wrap: wrap;
+  }
+  .day-stats strong {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 700;
+    font-size: 1.4rem;
+    display: block;
+    color: var(--wine);
+  }
+
+  /* Weather panel */
+  .weather-panel {
+    background: linear-gradient(135deg, #e9dfbf 0%, #d9cba0 100%);
+    border: 1px solid var(--ink);
+    padding: 2rem;
+    position: relative;
+    box-shadow: 4px 4px 0 var(--ochre);
+  }
+  .weather-panel::before {
+    content: "";
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    right: -8px;
+    bottom: -8px;
+    border: 1px solid var(--line);
+    pointer-events: none;
+  }
+  .weather-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--wine);
+    margin-bottom: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .weather-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .weather-stat {
+    border-left: 2px solid var(--ochre);
+    padding-left: 0.8rem;
+  }
+  .weather-stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #6b604c;
+    margin-bottom: 0.2rem;
+  }
+  .weather-stat-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+
+  .wear-section { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px dashed var(--ochre); }
+  .wear-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--wine);
+    margin-bottom: 0.8rem;
+  }
+  .wear-list { list-style: none; }
+  .wear-list li {
+    padding: 0.4rem 0 0.4rem 1.5rem;
+    position: relative;
+    font-size: 0.9rem;
+    color: #3a342a;
+    border-bottom: 1px dotted var(--line);
+  }
+  .wear-list li:last-child { border-bottom: none; }
+  .wear-list li::before {
+    content: "◆";
+    position: absolute;
+    left: 0;
+    top: 0.4rem;
+    color: var(--ochre);
+    font-size: 0.7rem;
+  }
+
+  /* Breaks panel */
+  .breaks-panel {
+    background: var(--paper);
+    border: 1px solid var(--ink);
+    padding: 2rem;
+    position: relative;
+  }
+  .breaks-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.8rem;
+    font-weight: 500;
+    margin-bottom: 0.3rem;
+    color: var(--ink);
+  }
+  .breaks-subtitle {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ochre-dark);
+    margin-bottom: 1.5rem;
+  }
+
+  .break-item {
+    padding: 1.2rem 0;
+    border-bottom: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1rem;
+    cursor: pointer;
+    transition: background 0.2s, padding-left 0.2s;
+  }
+  .break-item:last-child { border-bottom: none; }
+  .break-item:hover { padding-left: 0.5rem; background: rgba(184, 118, 60, 0.05); }
+
+  .break-marker {
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--paper-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 0.75rem;
+    color: var(--ink);
+    flex-shrink: 0;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .break-marker.start { background: var(--moss); color: var(--paper); border-color: var(--moss); }
+  .break-marker.end { background: var(--wine); color: var(--paper); border-color: var(--wine); }
+  .break-marker.milestone { background: var(--ochre); color: var(--paper); border-color: var(--ochre); }
+
+  .break-content-wrap { flex: 1; }
+  .break-km {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ochre-dark);
+    margin-bottom: 0.2rem;
+  }
+  .break-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--ink);
+    margin-bottom: 0.5rem;
+  }
+  .break-desc {
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: #3a342a;
+  }
+  .break-desc strong { color: var(--wine); font-weight: 700; }
+
+  .recommendation {
+    margin-top: 1.5rem;
+    padding: 1.2rem 1.2rem 1.2rem 1.5rem;
+    background: var(--shell);
+    border-left: 3px solid var(--ochre);
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .recommendation::before {
+    content: "Claude's pick — ";
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ochre-dark);
+    font-weight: 700;
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+
+  /* History section (inside weather panel, below wear section) */
+  .history-section {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px dashed var(--ochre);
+  }
+
+  .history-header-inline {
+    margin-bottom: 1rem;
+  }
+  .history-title-inline {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: var(--wine);
+    line-height: 1.1;
+    margin-bottom: 0.2rem;
+  }
+  .history-subtitle-inline {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ochre-dark);
+  }
+
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    counter-reset: historycount;
+  }
+
+  .history-entry {
+    padding: 0.9rem 0 0.9rem 1.6rem;
+    position: relative;
+    border-left: 2px solid var(--ochre);
+    background: rgba(249, 242, 221, 0.35);
+    padding-right: 0.8rem;
+    border-radius: 0 2px 2px 0;
+  }
+  .history-entry::before {
+    content: counter(historycount, upper-roman);
+    counter-increment: historycount;
+    position: absolute;
+    left: -1.1rem;
+    top: 0.6rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--paper);
+    background: var(--ochre);
+    padding: 0.15rem 0.35rem;
+    border-radius: 2px;
+    min-width: 1.2rem;
+    text-align: center;
+  }
+
+  .history-place-inline {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 0.3rem;
+    letter-spacing: 0.01em;
+  }
+  .history-fact-inline {
+    font-family: 'Libre Caslon Text', Georgia, serif;
+    font-size: 0.85rem;
+    line-height: 1.55;
+    color: #3a342a;
+  }
+  .history-fact-inline em {
+    color: var(--wine);
+    font-style: italic;
+  }
+
+  /* ============ FOOTER ============ */
+  footer {
+    padding: 4rem 2rem;
+    background: var(--ink);
+    color: var(--paper);
+    text-align: center;
+    border-top: 8px solid var(--ochre);
+  }
+  footer h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 500;
+    font-style: italic;
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    margin-bottom: 1rem;
+    color: var(--shell);
+  }
+  footer p {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.2rem;
+    color: rgba(249, 242, 221, 0.6);
+    margin-bottom: 2rem;
+  }
+  footer .footer-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(249, 242, 221, 0.4);
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    flex-wrap: wrap;
+  }
+
+  /* Mobile adjustments */
+  @media (max-width: 600px) {
+    .hero { padding: 2rem 1.2rem 3rem; }
+    .hero-stamp { width: 85px; height: 85px; top: 1rem; right: 1rem; }
+    .hero-stamp-km { font-size: 1rem; }
+    .map-section, .days-section { padding: 3rem 1.2rem; }
+    .days-section { padding-top: 2rem; }
+    .day-card { gap: 1.5rem; }
+    .weather-panel, .breaks-panel { padding: 1.5rem; }
+    .hero-meta { gap: 1.5rem; }
+    #map { height: 55vh; min-height: 400px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- =========== HERO =========== -->
+  <section class="hero">
+    <div class="hero-stamp">
+      <div class="hero-stamp-year">APRIL · 2026</div>
+      <div class="hero-stamp-km">115<small style="font-size: 0.6rem; vertical-align: super;">KM</small></div>
+      <div class="hero-stamp-text">CAMINO<br/>FRANCÉS</div>
+    </div>
+
+    <div class="hero-kicker">El Camino de Santiago · Sarria to Santiago</div>
+
+    <h1>Where <em>the feet</em> rest, the soul <em>drinks coffee</em></h1>
+
+    <p class="hero-sub">An interactive map of every village, every café, every cheese break — for six days of walking from Sarria to Santiago de Compostela. Built for the Lauras.</p>
+
+    <div class="hero-meta">
+      <div class="hero-meta-item"><span>Walking days</span><strong>6</strong></div>
+      <div class="hero-meta-item"><span>Total distance</span><strong>115 km</strong></div>
+      <div class="hero-meta-item"><span>Cafés along the way</span><strong>~50+</strong></div>
+      <div class="hero-meta-item"><span>Walking pace</span><strong>~4 km/h</strong></div>
+    </div>
+
+    <div class="pilgrim-line">
+      <span>✦</span><span>❦</span><span>✦</span><span>❦</span><span>✦</span><span>❦</span><span>✦</span>
+    </div>
+  </section>
+
+  <!-- =========== MAP =========== -->
+  <section class="map-section">
+    <div class="map-container-wrapper">
+      <div class="section-label">§ 01 · The Route</div>
+      <h2 class="section-title">From <em>Sarria</em> to the <em>field of stars</em></h2>
+
+      <div class="day-controls" id="dayControls"></div>
+
+      <div id="map"></div>
+
+      <div class="map-legend">
+        <div class="legend-item"><div class="legend-dot" style="background: var(--moss);"></div> Morning start</div>
+        <div class="legend-item"><div class="legend-dot" style="background: var(--paper);"></div> Café / Break stop</div>
+        <div class="legend-item"><div class="legend-dot" style="background: var(--ochre);"></div> Landmark</div>
+        <div class="legend-item"><div class="legend-dot" style="background: var(--wine);"></div> Evening arrival</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========== DAY DETAILS =========== -->
+  <section class="days-section" id="dayDetails">
+    <!-- Day cards injected by JS -->
+  </section>
+
+  <!-- =========== FOOTER =========== -->
+  <footer>
+    <h2>Buen Camino, Laura(s).</h2>
+    <p>115 km · 6 days · 1,200 years of tradition · infinite coffee breaks</p>
+    <div class="footer-meta">
+      <span>§ Sarria → Portomarín → Palas de Rei</span>
+      <span>§ Melide → Arzúa → O Pedrouzo → Santiago</span>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+  // ============ DATA ============
+  // All coordinates are approximate (village centers / main café locations)
+  const days = [
+    {
+      id: 'day1',
+      num: 1,
+      date: 'Saturday, April 25',
+      title: 'Sarria to Portomarín',
+      titleEm: 'Portomarín',
+      distance: '22 km',
+      difficulty: '⭐⭐⭐ Moderate',
+      hours: '~7 hrs',
+      weather: {
+        high: '~15°C (59°F)',
+        low: '~5°C (41°F)',
+        rain: '~40%',
+        wind: 'Light (~11 km/h)',
+        sunrise: '7:45 AM',
+        sunset: '9:15 PM'
+      },
+      wear: [
+        'Long-sleeve base layer + fleece + rain shell to start',
+        'Cap, buff, light gloves if you run cold',
+        'By mid-morning: probably just base + rain shell',
+        'Pack: dry socks, rain poncho, light puffy for evening'
+      ],
+      recommendation: 'Quick stop at Barbadelo, a proper coffee break at Morgade (with the 100km photo!), and lunch at Ferreiros.',
+      history: [
+        { place: 'Sarria', fact: 'Named <em>Flavia Lambris</em> by the Romans. King Alfonso IX of León — himself on pilgrimage to Santiago — died here in 1230. The Monasterio de la Magdalena you pass on exit was founded in the early 13th century by Augustinian monks as a hospital and shelter for pilgrims, and has housed them continuously for 800 years.' },
+        { place: 'Ponte Áspera', fact: 'The bridge you cross leaving Sarria was rebuilt in the 18th century — but it sits on 12th/13th century medieval foundations, which themselves rest on an even older Roman crossing. You\'re walking the same stones Roman legions, medieval pilgrims, and Napoleonic soldiers walked.' },
+        { place: 'Barbadelo', fact: 'The Church of Santiago de Barbadelo (12th century, Romanesque, Site of Cultural Interest) was part of a monastery that became dependent on the Monastery of Samos in 1009. The Codex Calixtinus mentions Barbadelo twice in the 1140s — including a scolding sermon about pilgrims being swindled here. Watch your wallet? (Kidding — modern pilgrims are safe.)' },
+        { place: '100km Marker', fact: 'The 100km marker just past Morgade is an arbitrary line set by the Church in the modern era — medieval pilgrims had no such threshold. Today, however, you must walk at least the final 100km to earn the Compostela. The marker is reportedly the <em>most graffitied and defaced</em> on the entire Camino Francés.' },
+        { place: 'Ferreiros', fact: 'The name means "blacksmiths" — Jacobean manuscripts stress its importance as the place where medieval pilgrims had nails hammered into the soles of their shoes and horses reshod for the final push. The 12th-century Church of Santa María has its baptismal font placed OUTSIDE the building — a rare feature.' },
+        { place: 'Portomarín', fact: 'You are walking into a ghost. The original Portomarín was flooded in the 1960s when a dam created the Belesar reservoir. Before the waters rose, the most important buildings — including the fortress-church of San Nicolás — were dismantled stone by numbered stone and reassembled on higher ground where the current town sits. When water levels drop in summer, ruins of the old town emerge from the reservoir.' }
+      ],
+      stops: [
+        { km: 0,    name: 'Sarria · La Casona',  type: 'start',     lat: 42.7797, lng: -7.4152, desc: '<strong>6:30 AM breakfast, 7:15 AM start.</strong> Marcella makes pilgrim breakfast early. Exit via Rúa Maior, cross the Ponte Áspera.' },
+        { km: 3.9,  name: 'Casa Barbadelo',      type: 'stop',      lat: 42.7696, lng: -7.4576, desc: 'First real café after Sarria. Coffee + croissant stop. Small shop if you forgot anything. <strong>Church of Santiago de Barbadelo nearby — decorated with scallop shells.</strong>' },
+        { km: 9,    name: 'Panadería Peruscallo', type: 'stop',     lat: 42.7846, lng: -7.5005, desc: 'Fresh bakery smells and a <strong>sello</strong> (stamp) for your credencial. Perfect second-breakfast spot.' },
+        { km: 12,   name: 'Morgade · 100km marker', type: 'milestone', lat: 42.7874, lng: -7.5206, desc: 'Spacious bar + terrace + pilgrim menus. The <strong>Fonte do Demonio</strong> (Devil\'s Fountain) and tiny Chapel of the Trinity nearby. <strong>🎉 The 100km marker is right after this!</strong>' },
+        { km: 13,   name: 'Ferreiros',           type: 'stop',      lat: 42.7903, lng: -7.5278, desc: 'Two café options + 12th-century Church of Santa María (with baptismal font OUTSIDE). <strong>Best lunch spot</strong> — if the first café is busy, walk 200m to find another.' },
+        { km: 16,   name: 'Mercadoiro',          type: 'stop',      lat: 42.7957, lng: -7.5500, desc: 'Small hamlet with an interesting general store. Quick water top-up + snack. Albergue + café.' },
+        { km: 19,   name: 'Vilachá',             type: 'stop',      lat: 42.8002, lng: -7.5871, desc: 'Last stop before the bridge into Portomarín. Small café, nice views ahead of the final descent.' },
+        { km: 22,   name: 'Portomarín · Vistalegre', type: 'end',   lat: 42.8072, lng: -7.6148, desc: '<strong>Cross the dramatic bridge into town!</strong> Check in ~2:30 PM. SPA TIME at Vistalegre (sauna + jacuzzi €12/hr). Dinner at Los Andantes.' }
+      ]
+    },
+    {
+      id: 'day2',
+      num: 2,
+      date: 'Sunday, April 26',
+      title: 'Portomarín to Palas de Rei',
+      titleEm: 'Palas de Rei',
+      distance: '25 km',
+      difficulty: '⭐⭐⭐⭐ Moderate-Hard',
+      hours: '~8-9 hrs',
+      weather: {
+        high: '~15°C (59°F)',
+        low: '~5°C (41°F)',
+        rain: '~40%',
+        wind: 'Moderate (high point ~756m)',
+        sunrise: '7:43 AM',
+        sunset: '9:16 PM'
+      },
+      wear: [
+        'Extra warm start — long sleeve + fleece + shell + hat',
+        'Sierra de Ligonde is your highest point (~2,480 ft) — chillier + windier',
+        'Pack SPARE dry layers — 25km means you WILL sweat through your base',
+        'Double-sock trick (thin liner + wool) for your longest day',
+        'Rain jacket easily accessible — weather shifts fast on exposed ridges'
+      ],
+      recommendation: 'Quick pit-stop at Gonzar (~8km), PROPER lunch at Ventas de Narón (~13.5km), final coffee at Airexe (~18km). Save legs for the last 3km.',
+      history: [
+        { place: 'Gonzar', fact: 'The village was commissioned by the Knights of San Juan (Hospitallers) of Portomarín in the medieval period. The Church of Santa María de Gonzar is a simple Romanesque temple housing a Romanesque carving of the Virgin and a 16th-century Renaissance altarpiece.' },
+        { place: 'Castromaior', fact: 'If you can manage the short detour, the <em>Castro de Castromaior</em> is one of the most important Iron Age archaeological sites in Galicia — a Celtic hillfort dating to before Roman conquest. Its exceptional preservation is thanks to centuries of agricultural neglect. You get a rare glimpse of pre-Roman Galician life.' },
+        { place: 'Ventas de Narón', fact: 'The name literally means "Sales of Narón" — this was a medieval commercial stop where pilgrims traded for supplies before crossing the Sierra de Ligonde. It was considered an almost obligatory stop because the mountain range ahead was the hardest part of the day\'s walk.' },
+        { place: 'Sierra de Ligonde', fact: 'At ~756m (2,480 ft), this is the highest point you\'ll reach on the entire 115km walk. The hospital in Ligonde famously hosted Emperor Charles I of Spain (Holy Roman Emperor Charles V) and his son, the future King Philip II — the most well-known pilgrims of the 16th century.' },
+        { place: 'Os Lameiros cross', fact: 'The 17th-century cruceiro (stone cross) of Os Lameiros, dated 1679, is considered one of the most famous and iconic on the entire Camino Francés. Cruceiros are a deeply Galician feature — a fusion of Celtic standing-stone traditions and Christian iconography.' },
+        { place: 'Palas de Rei', fact: 'The name comes from <em>Pallatium Regis</em> — "Palace of the King" — referring to the Visigothic King Witiza, who ruled from here in the early 8th century. The 12th-century Codex Calixtinus listed Palas de Rei as an obligatory stop for pilgrims. Nearby Pambre Castle (15th century) is one of the few Galician castles to survive the Irmandiño revolts of 1467, when peasants rose up against feudal lords and destroyed most noble fortifications.' }
+      ],
+      stops: [
+        { km: 0,    name: 'Portomarín · Vistalegre', type: 'start', lat: 42.8072, lng: -7.6148, desc: '<strong>7:00 AM start — your longest day.</strong> Breakfast at Vistalegre buffet starts early.' },
+        { km: 7,    name: 'Picnic area before Gonzar', type: 'stop', lat: 42.8219, lng: -7.6706, desc: 'Shaded tables and benches. Not a café — but a perfect spot to snack, remove a layer, reapply sunscreen.' },
+        { km: 8,    name: 'Gonzar · Hostería',    type: 'stop',      lat: 42.8277, lng: -7.6792, desc: 'First real café break. <strong>Expect a crowd</strong> — every pilgrim starting in Portomarín stops here. Tortilla + café con leche. Queue for toilet may be long.' },
+        { km: 9.5,  name: 'Castromaior',          type: 'milestone', lat: 42.8361, lng: -7.6873, desc: 'Bar + Romanesque Church of Santa María. <strong>History buffs: detour to Castro de Castromaior</strong> — a Celtic Iron Age site.' },
+        { km: 12,   name: 'Hospital da Cruz',     type: 'stop',      lat: 42.8512, lng: -7.7099, desc: 'Refreshment points here. Good halfway-ish morale boost.' },
+        { km: 13.5, name: 'Ventas de Narón',      type: 'stop',      lat: 42.8604, lng: -7.7204, desc: '<strong>LUNCH STOP.</strong> Three albergues, two with cafés. Medieval pilgrims prepared here to cross Sierra de Ligonde. Eat well — the highest climb is next.' },
+        { km: 15,   name: 'Os Lameiros cross',    type: 'milestone', lat: 42.8712, lng: -7.7324, desc: '<strong>17th-century stone cross (cruceiro)</strong> — one of the most iconic on the Camino. Stop for a photo.' },
+        { km: 18,   name: 'Airexe / Ligonde',     type: 'stop',      lat: 42.8876, lng: -7.7575, desc: 'Small café across from the albergue. Emperor Charles I and his son Phillip II stayed in Ligonde\'s hospital in the 16th century.' },
+        { km: 22,   name: 'Portos / A Calzada',   type: 'stop',      lat: 42.8996, lng: -7.8038, desc: 'Final café stop before Palas de Rei. Quick coffee, refuel for the last push.' },
+        { km: 25,   name: 'Palas de Rei · Hotel Trina 20', type: 'end', lat: 42.8735, lng: -7.8669, desc: '<strong>Arrive ~3:30 PM. Collapse gently.</strong> Resupply at Froiz or Gadis supermarket. Stretch. Foot care!' }
+      ]
+    },
+    {
+      id: 'day3',
+      num: 3,
+      date: 'Monday, April 27',
+      title: 'Palas de Rei to Melide',
+      titleEm: 'Melide',
+      distance: '15 km',
+      difficulty: '⭐⭐ Easy',
+      hours: '~4-5 hrs',
+      weather: {
+        high: '~15°C (60°F)',
+        low: '~6°C (42°F)',
+        rain: '~40%',
+        wind: 'Light',
+        sunrise: '7:41 AM',
+        sunset: '9:18 PM'
+      },
+      wear: [
+        'Same layered approach — but shorter day = less gear fatigue',
+        'TIP: Wear your "good" outfit for the afternoon in Melide',
+        'Pack a light cotton tee + leggings or cute pants — done by lunch!',
+        'Swap to sandals or Birkenstocks in Melide — let those piggies BREATHE'
+      ],
+      recommendation: 'One quick coffee at San Xulián or Casanóva, then push through to Furelos for an early lunch photo-op or make it all the way to Melide for the big food day.',
+      history: [
+        { place: 'Leboreiro', fact: 'Blink and you\'ll miss it, but this tiny village hides a gem — the 13th-century Romanesque church of Santa María still has its original medieval tympanum. Pilgrims have been stopping here for over 700 years.' },
+        { place: 'Furelos', fact: 'The medieval bridge over the Río Furelos is one of the most beautiful on the entire Camino — a four-arch Romanesque bridge dating to the 12th century. The village has been a pilgrim crossing since at least the 1100s.' },
+        { place: 'Melide', fact: 'Melide is where the <em>Camino Primitivo</em> — the oldest pilgrimage route, established in the 9th century when King Alfonso II walked from Oviedo to verify the discovery of Santiago\'s tomb — merges with the <em>Camino Francés</em>. This convergence has made Melide a pilgrim crossroads for over 1,000 years.' },
+        { place: 'Pulpo á Feira', fact: 'Melide\'s association with octopus is NOT a coastal tradition — Melide is inland! It dates to medieval market fairs, when <em>pulpeiras</em> (female octopus cooks) set up enormous copper cauldrons to feed merchants from the coast. The technique: boil, dip in copper repeatedly to tenderize, dress with olive oil, paprika, and salt. Served on wooden plates, eaten with toothpicks.' },
+        { place: 'Church of Santa María de Melide', fact: 'A Spanish National Monument, this Romanesque church features remarkable surviving medieval frescoes — rare because most Galician church paintings were lost to whitewashing during the Counter-Reformation. The frescoes depict scenes from the life of Christ and are among the oldest religious paintings in Galicia.' }
+      ],
+      stops: [
+        { km: 0,    name: 'Palas de Rei · Hotel Trina 20', type: 'start', lat: 42.8735, lng: -7.8669, desc: '<strong>7:30 AM start.</strong> Recovery day. Shortest stage. Big food day awaits.' },
+        { km: 3.5,  name: 'San Xulián do Camiño', type: 'stop',      lat: 42.8910, lng: -7.8924, desc: 'Small café stop — quick coffee and you\'re back on the trail.' },
+        { km: 6,    name: 'Casanóva',             type: 'stop',      lat: 42.8946, lng: -7.9071, desc: 'Another small café. If you had a big breakfast, skip — next stop is better.' },
+        { km: 10,   name: 'Leboreiro / O Coto',   type: 'stop',      lat: 42.9099, lng: -7.9418, desc: 'Small village with a café and a <strong>13th-century Romanesque church</strong>. Nice photo stop.' },
+        { km: 12,   name: 'Furelos · Taberna do Farruco', type: 'milestone', lat: 42.9137, lng: -7.9725, desc: 'Beautiful <strong>medieval bridge</strong> over the Río Furelos. <strong>🌱 TABERNA DO FARRUCO is here</strong> — your BEST vegan lunch spot (falafel, vegan burgers). Or save Melide for the pulpo experience.' },
+        { km: 15,   name: 'Melide · Hotel Lux',   type: 'end',       lat: 42.9133, lng: -8.0137, desc: '<strong>Arrive by 11:30 AM!</strong> Straight to Pulpería A Garnacha or Ezequiel. Laura: try the pulpo. Rest, nap, explore. Vegan dinner at Taberna do Farruco.' }
+      ]
+    },
+    {
+      id: 'day4',
+      num: 4,
+      date: 'Tuesday, April 28',
+      title: 'Melide to Arzúa',
+      titleEm: 'Arzúa',
+      distance: '14 km',
+      difficulty: '⭐⭐ Easy',
+      hours: '~4-5 hrs',
+      weather: {
+        high: '~15°C (60°F) — possibly warmer',
+        low: '~6°C (43°F)',
+        rain: '~35-40%',
+        wind: 'Light',
+        sunrise: '7:39 AM',
+        sunset: '9:19 PM'
+      },
+      wear: [
+        'You\'ve got the rhythm now: base + fleece to start, shell in pack',
+        'Lighter pack day — leave heavier spares at the hotel',
+        'Your body knows what it\'s doing. Trust yourself.'
+      ],
+      recommendation: 'Coffee + stamp at Boente (El Aleman), foot-soak break at Milpes in Ribadiso. Slow-walk today — enjoy the meditative pace.',
+      history: [
+        { place: 'Boente', fact: 'Two sacred sites converge here: the Fonte A Saleta (a four-pipe fountain) and the Church of Santiago de Boente, dedicated to the Apostle whose tomb you\'re walking toward. Medieval pilgrims considered a drink from the fountain both practical refreshment and spiritual preparation.' },
+        { place: 'Castañeda', fact: 'This is where medieval pilgrims dropped the limestone rocks they had carried — sometimes for hundreds of kilometers — all the way from Triacastela. The stones were burned in Castañeda\'s lime kilns to produce the mortar used to BUILD the cathedral in Santiago. Every pilgrim was a construction worker.' },
+        { place: 'Ribadiso', fact: 'The medieval bridge over the Río Iso leads to one of the most charming spots on the entire Camino. The albergue here is housed in a 15th-century pilgrim hospital — <em>San Antón</em> — that has sheltered weary travelers for over 500 years. Pilgrims used to swim in the river to bathe before continuing to Santiago.' },
+        { place: 'Arzúa', fact: 'Arzúa has been producing <em>Queixo de Arzúa-Ulloa</em> (a soft cow\'s milk cheese) since at least the 13th century. It now holds a Protected Designation of Origin — a European certification protecting traditional regional products. The town\'s strategic Camino location also made it a key medieval trading post, and the area is dotted with <em>hórreos</em> (traditional raised stone granaries) that look almost like miniature churches.' }
+      ],
+      stops: [
+        { km: 0,    name: 'Melide · Hotel Lux',   type: 'start',     lat: 42.9133, lng: -8.0137, desc: '<strong>7:30 AM start.</strong> Easy day through farmland and forest. Welcome to cheese country!' },
+        { km: 6,    name: 'Boente · El Aleman',   type: 'stop',      lat: 42.9180, lng: -8.0765, desc: 'Four-pipe fountain + calvary cross + iconic <strong>Fonte A Saleta</strong>. Best café: <strong>Albergue El Aleman</strong> — first bar you see, excellent food. Church of Santiago de Boente.' },
+        { km: 9,    name: 'Castañeda',            type: 'stop',      lat: 42.9167, lng: -8.0995, desc: 'Alberguer Santiago doubles as a café/bar with a lovely terrace. Medieval pilgrims dropped stones here at the lime kilns — carried all the way from Triacastela.' },
+        { km: 11,   name: 'Ribadiso · Bar Manuel + Milpes', type: 'milestone', lat: 42.9191, lng: -8.1275, desc: '<strong>STUNNING medieval bridge over Río Iso.</strong> Bar Manuel is before the bridge; <strong>Milpes has foot-soaking fountains</strong> and gorgeous countryside views. Take off shoes, dip feet, rest.' },
+        { km: 14,   name: 'Arzúa · 1930 Boutique Hotel', type: 'end', lat: 42.9286, lng: -8.1606, desc: '<strong>Arrive ~noon.</strong> Art Deco dreamland. Try Queixo de Arzúa-Ulloa cheese. Laundry. Dinner at the hotel restaurant (call ahead for vegan).' }
+      ]
+    },
+    {
+      id: 'day5',
+      num: 5,
+      date: 'Wednesday, April 29',
+      title: 'Arzúa to O Pedrouzo',
+      titleEm: 'O Pedrouzo',
+      distance: '19 km',
+      difficulty: '⭐⭐⭐ Moderate',
+      hours: '~6 hrs',
+      weather: {
+        high: '~15°C (60°F)',
+        low: '~6°C (43°F)',
+        rain: '~35-40%',
+        wind: 'Light',
+        sunrise: '7:37 AM',
+        sunset: '9:20 PM'
+      },
+      wear: [
+        'Same layered system. Mid-distance. Eucalyptus forest = shaded, cool, damp',
+        'Long sleeves stay on longer today',
+        'Consider: Wear something you\'d want in Santiago photos tomorrow. Almost there!'
+      ],
+      recommendation: 'Quick coffee at Calzada (~5.5km), proper lunch break at Salceda (~11km), stamp + fountain moment at Santa Irene (~16.5km).',
+      history: [
+        { place: 'Calzada', fact: 'The name means "paved road" or "causeway" — a direct reference to the Roman road that once ran through here. Many villages along today\'s route carry Roman-era infrastructure names, a reminder that the Camino Francés largely follows Roman trade routes that predate Christianity by 800+ years.' },
+        { place: 'Salceda', fact: 'The Guillermo Watt memorial you\'ll pass just after Salceda marks the spot where a Dutch pilgrim died in 1993, one day before reaching Santiago. His boots and a plaque are preserved on the trail. It\'s a stark reminder of how physically demanding this walk can be — and that pilgrims have died on this road for 1,200 years. Take a moment of silence.' },
+        { place: 'Santa Irene', fact: 'The Hermitage is dedicated to a Portuguese saint, and the Baroque fountain below is said to have healing powers — locals call it <em>Fuente de la Eterna Juventud</em> (Fountain of Eternal Youth). Pilgrims have been drinking from it for superstitious (and thirsty) reasons for centuries. Current science says the water is just... water. But tradition wins.' },
+        { place: 'Eucalyptus forests', fact: 'The eucalyptus trees lining most of today\'s route are NOT native to Galicia — they were introduced from Australia in the early 20th century for the paper and pulp industry. The scent is incredible, but the trees are controversial: they grow quickly, making them profitable, but they deplete soil nutrients and increase wildfire risk.' },
+        { place: 'O Pedrouzo', fact: 'A functional modern pilgrim town, but don\'t sleep on nearby Lavacolla (which you\'ll reach tomorrow) — its name comes from <em>lava collo</em>, "wash your... well, let\'s just say pilgrims wanted to be CLEAN before appearing in front of the Apostle." Medieval pilgrims traditionally stripped down and bathed in the stream there after weeks on the road.' }
+      ],
+      stops: [
+        { km: 0,    name: 'Arzúa · 1930 Boutique Hotel', type: 'start', lat: 42.9286, lng: -8.1606, desc: '<strong>7:00 AM start.</strong> One of the best hotel breakfasts on the Camino — eat well.' },
+        { km: 3,    name: 'Preguntoño',          type: 'stop',      lat: 42.9318, lng: -8.1947, desc: 'Tunnel under the road, small enclave. Quick water stop, not a full café.' },
+        { km: 5.5,  name: 'Calzada / A Calle',   type: 'stop',      lat: 42.9266, lng: -8.2161, desc: 'Last village of Arzúa municipality. Small cafés. Good first coffee of the day.' },
+        { km: 9,    name: 'Boavista',            type: 'stop',      lat: 42.9237, lng: -8.2551, desc: 'Small service stop — water + bathroom + coffee.' },
+        { km: 11,   name: 'Salceda · Meson A Esquipa', type: 'stop', lat: 42.9202, lng: -8.2746, desc: '<strong>HALFWAY POINT. LUNCH STOP.</strong> Pharmacy + multiple bars + cafés. Guillermo Watt memorial — a pilgrim who died on this stretch. Take a quiet moment.' },
+        { km: 13,   name: 'O Xen',               type: 'stop',      lat: 42.9175, lng: -8.3029, desc: 'Tiny hamlet, small café. Quick coffee if needed.' },
+        { km: 15,   name: 'O Empalme do Vilar',  type: 'stop',      lat: 42.9145, lng: -8.3265, desc: 'Official pre-final-push break spot. Café + bathrooms.' },
+        { km: 16.5, name: 'Santa Irene · Baroque Fountain', type: 'milestone', lat: 42.9149, lng: -8.3421, desc: '<strong>Hermitage of Santa Irene</strong> + famous Baroque fountain. Drink from it — the waters are said to have healing powers (<em>Fuente de la Eterna Juventud</em>).' },
+        { km: 17.5, name: 'A Rúa',               type: 'stop',      lat: 42.9136, lng: -8.3555, desc: 'Charming enclave of stone houses. Last stop before O Pedrouzo.' },
+        { km: 19,   name: 'O Pedrouzo · Hotel Amiuka', type: 'end',  lat: 42.9124, lng: -8.3702, desc: '<strong>Arrive ~1:30 PM.</strong> Sustainable boutique hotel. Garden. Dinner at Amiuka (book before 5:30 PM!) — reportedly the best Galician soup on the Camino.' }
+      ]
+    },
+    {
+      id: 'day6',
+      num: 6,
+      date: 'Thursday, April 30',
+      title: 'O Pedrouzo to Santiago',
+      titleEm: 'Santiago',
+      distance: '20 km',
+      difficulty: '⭐⭐⭐ Moderate',
+      hours: '~6 hrs',
+      weather: {
+        high: '~15°C (60°F)',
+        low: '~5°C (42°F) — coldest dawn',
+        rain: '~35-40%',
+        wind: 'Light',
+        sunrise: '7:35 AM',
+        sunset: '9:21 PM'
+      },
+      wear: [
+        'Start early (6 AM) = start in the DARK. HEADLAMP essential.',
+        'Warmer base layer today — pre-dawn chill is real',
+        'Long sleeve + fleece + shell at start',
+        'Pack something NICE for arrival — clean shirt, light scarf. Change in a café bathroom before the old city.',
+        'Rain gear ready — Santiago weather is unpredictable (and rain arrivals are ALSO magical)',
+        'Lip balm, sunglasses, tissues for the emotional moments 💛'
+      ],
+      recommendation: 'Quick coffee at Amenal or Cimadevila (~5km), stamp + short break at Lavacolla (~10.5km), LONG reflective pause at Monte do Gozo (~15km). Then walk with intention into Santiago.',
+      history: [
+        { place: 'Lavacolla', fact: 'The name comes from <em>lava collo</em> — a Latin/Galician euphemism meaning "wash your parts." Medieval pilgrims who had walked from France or further (often without bathing for weeks) stripped down and washed themselves (and their clothes) in the Sionlla stream here before appearing in front of Saint James. The act was both practical and ritual purification. Today the stream is unceremoniously next to the Santiago airport.' },
+        { place: 'Monte do Gozo', fact: 'The "Mount of Joy" is where medieval pilgrims first caught sight of the cathedral\'s spires — and wept. A pilgrim tradition held that the FIRST person in a group to spot the cathedral would earn the honorary surname <em>Rey / Roy / Roi</em> ("King") — which is why those surnames are so common in Europe today. Many European families trace their surname to an ancestor who spotted the cathedral first.' },
+        { place: 'Santiago Cathedral', fact: 'The current cathedral was begun in 1075 and consecrated in 1211 — you are walking toward a building that has stood for 815 years. The ornate Baroque façade you\'ll see from Praza do Obradoiro was added in 1738-1750. Beneath the main altar lies a silver reliquary containing the bones identified by Bishop Theodomir in 820 AD as those of Saint James the Greater — one of Jesus\'s closest apostles, and the first to be martyred (beheaded in Jerusalem c. 44 AD).' },
+        { place: 'The Botafumeiro', fact: 'The massive 80kg incense burner swings from a 20-meter rope through the cathedral\'s transept, reaching speeds of 68 km/h. It requires EIGHT men (<em>tiraboleiros</em>) to operate. Legend says it was originally installed in the Middle Ages to mask the smell of weary, unwashed pilgrims arriving after weeks of walking. Check the schedule when you arrive — it doesn\'t swing at every Mass, but seeing it is unforgettable.' },
+        { place: 'The Compostela', fact: 'Your Compostela certificate is issued in Latin — the same form used since the Middle Ages. Your Latin name will be inscribed on it (e.g. "Laura" becomes "Lauram"). The document certifies that you walked at least the final 100km for spiritual, religious, or cultural reasons. In 2024, 470,000+ pilgrims received one. You are joining an unbroken tradition spanning over 1,200 years.' }
+      ],
+      stops: [
+        { km: 0,    name: 'O Pedrouzo · Hotel Amiuka', type: 'start', lat: 42.9124, lng: -8.3702, desc: '<strong>5:30 AM wake, 6:00 AM start.</strong> Headlamp on. This is THE day.' },
+        { km: 3,    name: 'Amenal',               type: 'stop',      lat: 42.9085, lng: -8.4015, desc: 'Small village with one café. First stamp + coffee opportunity.' },
+        { km: 5,    name: 'Cimadevila',           type: 'stop',      lat: 42.9025, lng: -8.4192, desc: 'Another small café. Combined with Amenal, choose one.' },
+        { km: 9.5,  name: 'San Paio',             type: 'stop',      lat: 42.8955, lng: -8.4649, desc: 'Halfway marker. Small café with terrace.' },
+        { km: 10.5, name: 'Lavacolla',            type: 'milestone', lat: 42.8972, lng: -8.4745, desc: '<strong>HISTORIC STOP</strong> — where medieval pilgrims literally washed themselves before meeting the Apostle. Small cafés and a chapel. Take a moment.' },
+        { km: 13,   name: 'San Marcos',           type: 'stop',      lat: 42.8975, lng: -8.4925, desc: 'Cafés + restaurants. Last proper break before the emotional climb to Monte do Gozo.' },
+        { km: 15,   name: 'Monte do Gozo · MOUNT OF JOY', type: 'milestone', lat: 42.8904, lng: -8.5162, desc: '<strong>🌟 First view of the cathedral spires.</strong> STOP HERE. Take your time. Pilgrims have wept here for 1,000 years. Monument + pilgrim statue.' },
+        { km: 20,   name: 'Santiago · Praza do Obradoiro', type: 'end', lat: 42.8806, lng: -8.5449, desc: '<strong>🏆 YOU MADE IT.</strong> Pilgrim Office at Rúa Carretas 33 — collect your Compostela. Hotel San Miguel. Shower. Cry. Celebrate. Tarta de Santiago + Albariño wine. You walked 115km.' }
+      ]
+    }
+  ];
+
+  // ============ MAP (initialize FIRST, before anything references map state) ============
+  const map = L.map('map', { zoomControl: true, scrollWheelZoom: false }).setView([42.88, -7.95], 9);
+
+  // Use a warm, aged map tile set
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap &copy; CARTO',
+    subdomains: 'abcd',
+    maxZoom: 20
+  }).addTo(map);
+
+  // Layer labels on top
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png', {
+    attribution: '',
+    subdomains: 'abcd',
+    maxZoom: 20,
+    pane: 'overlayPane'
+  }).addTo(map);
+
+  let currentMarkers = [];
+  let currentPath = null;
+
+  function clearMap() {
+    currentMarkers.forEach(m => map.removeLayer(m));
+    currentMarkers = [];
+    if (currentPath) { map.removeLayer(currentPath); currentPath = null; }
+  }
+
+  function renderDay(dayIdx) {
+    clearMap();
+    const day = days[dayIdx];
+    const coords = day.stops.map(s => [s.lat, s.lng]);
+
+    // Route polyline — dashed, ochre
+    currentPath = L.polyline(coords, {
+      color: '#b8763c',
+      weight: 3,
+      dashArray: '6, 6',
+      opacity: 0.85
+    }).addTo(map);
+
+    // Markers
+    day.stops.forEach((s, i) => {
+      const typeClass = s.type === 'start' ? 'start' : s.type === 'end' ? 'end' : s.type === 'milestone' ? 'milestone' : '';
+      const label = s.type === 'start' ? '▲' : s.type === 'end' ? '★' : s.type === 'milestone' ? '◆' : (i);
+      const icon = L.divIcon({
+        className: '',
+        html: `<div class="camino-marker ${typeClass}">${label}</div>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+      });
+      const marker = L.marker([s.lat, s.lng], { icon }).addTo(map);
+      marker.bindPopup(`
+        <div class="popup-kicker">km ${s.km} · Day ${day.num}</div>
+        <div class="popup-title">${s.name}</div>
+        <div class="popup-body">${s.desc}</div>
+      `);
+      currentMarkers.push(marker);
+    });
+
+    // Fit bounds
+    map.fitBounds(currentPath.getBounds(), { padding: [40, 40] });
+  }
+
+  function selectDay(idx) {
+    document.querySelectorAll('.day-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+    document.querySelectorAll('.day-card').forEach((c, i) => c.classList.toggle('active', i === idx));
+    renderDay(idx);
+  }
+
+  // ============ BUILD DAY CONTROLS ============
+  const controls = document.getElementById('dayControls');
+  days.forEach((day, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'day-btn' + (i === 0 ? ' active' : '');
+    btn.dataset.dayIdx = i;
+    btn.innerHTML = `
+      <span class="day-label">Day ${day.num}</span>
+      <span class="day-route">${day.distance} · ${day.hours}</span>
+    `;
+    btn.addEventListener('click', () => selectDay(i));
+    controls.appendChild(btn);
+  });
+
+  // ============ BUILD DAY DETAILS ============
+  const details = document.getElementById('dayDetails');
+  days.forEach((day, i) => {
+    const card = document.createElement('div');
+    card.className = 'day-card' + (i === 0 ? ' active' : '');
+    card.dataset.dayIdx = i;
+
+    const stopsHTML = day.stops.map(s => {
+      const typeClass = s.type === 'start' ? 'start' : s.type === 'end' ? 'end' : s.type === 'milestone' ? 'milestone' : '';
+      const markerIcon = s.type === 'start' ? '▲' : s.type === 'end' ? '★' : s.type === 'milestone' ? '◆' : (day.stops.indexOf(s));
+      return `
+        <div class="break-item" data-lat="${s.lat}" data-lng="${s.lng}" data-name="${s.name}">
+          <div class="break-marker ${typeClass}">${markerIcon}</div>
+          <div class="break-content-wrap">
+            <div class="break-km">km ${s.km}</div>
+            <div class="break-name">${s.name}</div>
+            <div class="break-desc">${s.desc}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="day-header">
+        <div class="day-header-left">
+          <div class="day-date">Camino Day ${day.num} · ${day.date}</div>
+          <h3 class="day-title">${day.title.replace(day.titleEm, '<em>' + day.titleEm + '</em>')}</h3>
+        </div>
+        <div class="day-stats">
+          <div><span>Distance</span><strong>${day.distance}</strong></div>
+          <div><span>Walking time</span><strong>${day.hours}</strong></div>
+          <div><span>Difficulty</span><strong style="font-size: 1rem;">${day.difficulty}</strong></div>
+        </div>
+      </div>
+
+      <div class="weather-panel">
+        <div class="weather-title"><span>§ Weather Forecast</span><span>Historical avg.</span></div>
+        <div class="weather-grid">
+          <div class="weather-stat"><div class="weather-stat-label">High</div><div class="weather-stat-value">${day.weather.high}</div></div>
+          <div class="weather-stat"><div class="weather-stat-label">Low</div><div class="weather-stat-value">${day.weather.low}</div></div>
+          <div class="weather-stat"><div class="weather-stat-label">Rain chance</div><div class="weather-stat-value">${day.weather.rain}</div></div>
+          <div class="weather-stat"><div class="weather-stat-label">Wind</div><div class="weather-stat-value" style="font-size: 1rem;">${day.weather.wind}</div></div>
+          <div class="weather-stat"><div class="weather-stat-label">Sunrise</div><div class="weather-stat-value">${day.weather.sunrise}</div></div>
+          <div class="weather-stat"><div class="weather-stat-label">Sunset</div><div class="weather-stat-value">${day.weather.sunset}</div></div>
+        </div>
+        <div class="wear-section">
+          <div class="wear-title">§ What to Wear</div>
+          <ul class="wear-list">
+            ${day.wear.map(w => `<li>${w}</li>`).join('')}
+          </ul>
+        </div>
+        <div class="history-section">
+          <div class="history-header-inline">
+            <div class="history-title-inline">What you'll walk through</div>
+            <div class="history-subtitle-inline">§ 1,200 years of stories along this stage</div>
+          </div>
+          <div class="history-list">
+            ${day.history.map(h => `
+              <div class="history-entry">
+                <div class="history-place-inline">${h.place}</div>
+                <div class="history-fact-inline">${h.fact}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="breaks-panel">
+        <h4 class="breaks-title">Where to break</h4>
+        <div class="breaks-subtitle">§ ${day.stops.length} stops · ${day.distance} · tap any to zoom</div>
+        ${stopsHTML}
+        <div class="recommendation">${day.recommendation}</div>
+      </div>
+    `;
+    details.appendChild(card);
+  });
+
+  // Wire up break-item clicks to zoom map
+  document.addEventListener('click', e => {
+    const item = e.target.closest('.break-item');
+    if (!item) return;
+    const lat = parseFloat(item.dataset.lat);
+    const lng = parseFloat(item.dataset.lng);
+    map.flyTo([lat, lng], 14, { duration: 1 });
+    // Open matching popup
+    const name = item.dataset.name;
+    currentMarkers.forEach(m => {
+      const content = m.getPopup().getContent();
+      if (content.includes(name)) m.openPopup();
+    });
+    // Scroll to map on mobile
+    if (window.innerWidth < 900) {
+      document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  });
+
+  // Enable scroll zoom on click, disable when mouse leaves
+  map.on('focus', () => map.scrollWheelZoom.enable());
+  map.on('blur', () => map.scrollWheelZoom.disable());
+
+  // Initial render
+  renderDay(0);
+</script>
+</body>
+</html>
